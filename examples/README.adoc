@@ -1,0 +1,661 @@
+= Feed Reader Documentation
+:toc:
+:toclevels: 3
+:sectnums:
+:icons: font
+:source-highlighter: coderay
+:plantuml-server-url: http://www.plantuml.com/plantuml
+
+== Architecture Overview
+
+=== System Architecture
+
+[plantuml, system-architecture, svg]
+....
+@startuml
+!define LIGHTBLUE #E1F5FE
+!define LIGHTGREEN #E8F5E8
+!define LIGHTYELLOW #FFF9C4
+!define LIGHTGRAY #F5F5F5
+
+package "CLI Layer" LIGHTBLUE {
+  [Click CLI Interface] as CLI
+}
+
+package "Core Logic" LIGHTGREEN {
+  [FeedReader] as Reader
+  [FeedFormatter] as Formatter
+}
+
+package "External Dependencies" LIGHTYELLOW {
+  [feedparser] as FeedParser
+  [rich] as Rich
+}
+
+package "Data Sources" LIGHTGRAY {
+  [RSS/Atom Feeds] as Feeds
+  [Local XML Files] as LocalFiles
+}
+
+CLI --> Reader : parse arguments
+CLI --> Formatter : display output
+Reader --> FeedParser : parse feed
+Formatter --> Rich : format output
+Reader --> Feeds : fetch RSS
+Reader --> LocalFiles : read local files
+
+note right of Reader : "Core RSS parsing\nand data extraction"
+note right of Formatter : "Rich-based terminal\noutput formatting"
+@enduml
+....
+
+=== Component Interaction
+
+[plantuml, component-interaction, svg]
+....
+@startuml
+actor User
+participant "CLI" as cli
+participant "FeedReader" as reader
+participant "FeedFormatter" as formatter
+participant "feedparser" as fp
+participant "RSS Source" as rss
+
+User -> cli : pdm run feed-reader <url>
+cli -> cli : validate_url()
+cli -> reader : read_feed(url)
+reader -> fp : parse(url)
+fp -> rss : HTTP request
+rss -> fp : XML response
+fp -> reader : parsed_feed
+reader -> reader : get_feed_info()
+reader -> reader : get_entries()
+reader -> cli : feed_data
+cli -> formatter : display_feed_info()
+formatter -> User : formatted output
+cli -> formatter : display_entries()
+formatter -> User : formatted articles
+
+note over User, rss : "End-to-end RSS feed processing workflow"
+@enduml
+....
+
+== Installation Guide
+
+=== Requirements
+* Python 3.9 or higher
+* PDM (Python Dependency Manager)
+
+=== Installing PDM
+If you don't have PDM installed, you can install it using:
+
+[source,powershell]
+----
+# On Windows (PowerShell)
+(Invoke-WebRequest -Uri https://pdm.fming.dev/install-pdm.py -UseBasicParsing).Content | python -
+
+# Or using pip
+pip install --user pdm
+----
+
+=== Project Installation
+1. Clone the repository
+2. Navigate to the project directory
+3. Install dependencies with PDM
+
+[source,bash]
+----
+git clone https://gitlab.com/yourusername/feed-reader.git
+cd feed-reader
+pdm install
+----
+
+== Usage Examples
+
+=== Data Flow
+
+[plantuml, data-flow, svg]
+....
+@startuml
+!define INPUT #E3F2FD
+!define PROCESS #E8F5E8
+!define OUTPUT #FFF3E0
+!define ERROR #FFEBEE
+
+start
+
+:User provides RSS URL| INPUT
+:Validate URL format;
+
+if (Valid URL?) then (yes)
+  :Download RSS content| PROCESS
+  if (Download successful?) then (yes)
+    :Parse XML with feedparser| PROCESS
+    if (Valid RSS/Atom?) then (yes)
+      :Extract feed metadata| PROCESS
+      :Extract entries| PROCESS
+      :Apply limit if specified| PROCESS
+      :Format with Rich| OUTPUT
+      :Display to terminal| OUTPUT
+      stop
+    else (no)
+      :Display parse error| ERROR
+      stop
+    endif
+  else (no)
+    :Display connection error| ERROR
+    stop
+  endif
+else (no)
+  :Display URL error| ERROR
+  stop
+endif
+@enduml
+....
+
+=== Basic Usage
+
+[source,bash]
+----
+# Read a feed and display all articles
+pdm run feed-reader https://rss.cnn.com/rss/edition.rss
+
+# Limit number of articles
+pdm run feed-reader https://example.com/feed.xml --limit 5
+
+# Show only titles
+pdm run feed-reader https://example.com/feed.xml --titles-only
+----
+
+=== Interactive Mode
+
+The feed reader includes a powerful interactive mode for article-by-article browsing:
+
+[source,bash]
+----
+# Start interactive mode with configured feeds
+pdm run feed-reader interactive
+
+# Browse specific category with auto-marking disabled
+pdm run feed-reader interactive --category Technology --auto-mark-time 0
+
+# Include previously read articles
+pdm run feed-reader interactive --all-items
+----
+
+==== Interactive Controls
+
+[cols="1,3"]
+|===
+|Key |Action
+
+|`n` or `SPACE`
+|Next article
+
+|`p`
+|Previous article
+
+|`o`
+|Open article in browser
+
+|`r`
+|Mark article as read
+
+|`s`
+|Star article (starred articles can be synced to Nextcloud)
+
+
+|`q` or `ESC`
+|Quit interactive mode
+|===
+
+For detailed interactive mode documentation, see link:INTERACTIVE.md[Interactive Mode Guide].
+
+=== Advanced Options
+
+[cols="1,3"]
+|===
+|Option |Description
+
+|`--limit N`
+|Show only first N articles
+
+|`--titles-only`
+|Show only article titles and basic info
+
+|`--no-feed-info`
+|Skip feed information display
+
+|`--quiet`
+|Suppress status messages
+|===
+
+== Development
+
+=== Setting up Development Environment
+
+[source,bash]
+----
+# Install with development dependencies
+pdm install -d
+
+# Run tests
+pdm run pytest
+
+# Code formatting
+pdm run black src tests
+pdm run isort src tests
+
+# Linting
+pdm run flake8 src tests
+pdm run mypy src
+----
+
+=== Project Structure
+
+[source]
+----
+feed_reader/
+├── src/feed_reader/          # Main package source code
+│   ├── __init__.py
+│   ├── cli.py               # Command line interface
+│   ├── reader.py            # RSS feed parsing
+│   └── formatter.py         # Output formatting
+├── tests/                   # Test files
+│   ├── test_cli.py
+│   ├── test_reader.py
+│   └── test_formatter.py
+├── docs/                    # Documentation
+│   └── README.adoc
+├── examples/                # Example files
+│   └── test_feed.xml
+└── pyproject.toml          # Project configuration
+----
+
+[plantuml, project-structure, svg]
+....
+@startuml
+!define FOLDER #FFE0B2
+!define PYFILE #C8E6C9
+!define TESTFILE #FFCDD2
+!define DOCFILE #E1BEE7
+!define CONFIGFILE #B3E5FC
+
+folder "feed_reader/" as root {
+  folder "src/feed_reader/" FOLDER {
+    file "__init__.py" PYFILE
+    file "cli.py" PYFILE
+    file "reader.py" PYFILE
+    file "formatter.py" PYFILE
+  }
+
+  folder "tests/" FOLDER {
+    file "test_cli.py" TESTFILE
+    file "test_reader.py" TESTFILE
+    file "test_formatter.py" TESTFILE
+  }
+
+  folder "docs/" FOLDER {
+    file "README.adoc" DOCFILE
+  }
+
+  folder "examples/" FOLDER {
+    file "test_feed.xml" DOCFILE
+  }
+
+  file "pyproject.toml" CONFIGFILE
+  file "README.md" DOCFILE
+}
+
+note right of root : "Pitchfork Layout:\nsrc/ for source code\ntests/ for testing\ndocs/ for documentation"
+@enduml
+....
+
+== API Reference
+
+=== Class Diagram
+
+[plantuml, class-diagram, svg]
+....
+@startuml
+!define MAIN #E3F2FD
+!define HELPER #F3E5F5
+!define EXTERNAL #FFF3E0
+
+class FeedReader MAIN {
+  +read_feed(url: str): FeedParserDict
+  +get_feed_info(feed: FeedParserDict): dict
+  +get_entries(feed: FeedParserDict, limit: int): list[dict]
+  -_clean_html(text: str): str
+  -_format_date(date_tuple): str
+}
+
+class FeedFormatter MAIN {
+  +console: Console
+  +display_feed_info(feed_info: dict): void
+  +display_entries(entries: list[dict], titles_only: bool): void
+  +display_error(message: str): void
+  +display_success(message: str): void
+  +display_info(message: str): void
+  +display_separator(): void
+  +display_summary(feed_info: dict, count: int): void
+}
+
+class CLI HELPER {
+  +main(url: str, limit: int, titles_only: bool, quiet: bool): void
+  +validate_url(url: str): bool
+}
+
+package "External Libraries" EXTERNAL {
+  class feedparser {
+    +parse(url: str): FeedParserDict
+  }
+
+  class rich {
+    +Console
+    +Panel
+    +Table
+  }
+}
+
+CLI --> FeedReader : uses
+CLI --> FeedFormatter : uses
+FeedReader --> feedparser : depends on
+FeedFormatter --> rich : depends on
+
+note right of FeedReader : "Core RSS parsing\nand data extraction"
+note right of FeedFormatter : "Rich-based terminal\noutput formatting"
+note bottom of CLI : "Click-based command\nline interface"
+@enduml
+....
+
+=== FeedReader Class
+
+Main class for reading RSS feeds.
+
+==== Methods
+
+`read_feed(url)`::
+Parse RSS feed from URL
++
+.Parameters
+* `url` (str): URL of the RSS feed
++
+.Returns
+* `feedparser.FeedParserDict`: Parsed feed object
++
+.Raises
+* `ConnectionError`: If unable to connect to the feed
+* `ValueError`: If feed parsing fails or no entries found
+
+`get_feed_info(feed)`::
+Extract feed metadata
++
+.Parameters
+* `feed` (feedparser.FeedParserDict): Parsed feed object
++
+.Returns
+* `dict`: Feed information including title, description, link, etc.
+
+`get_entries(feed, limit=None)`::
+Get feed entries
++
+.Parameters
+* `feed` (feedparser.FeedParserDict): Parsed feed object
+* `limit` (int, optional): Maximum number of entries to return
++
+.Returns
+* `list[dict]`: List of entry dictionaries
+
+=== FeedFormatter Class
+
+Handles output formatting with Rich library.
+
+==== Methods
+
+`display_feed_info(feed_info)`::
+Show feed information in formatted output
+
+`display_entries(entries, titles_only=False)`::
+Show articles with optional titles-only mode
++
+.Parameters
+* `entries` (list[dict]): List of feed entries
+* `titles_only` (bool): Whether to show only titles
+
+`display_error(message)`::
+Show error messages in formatted output
++
+.Parameters
+* `message` (str): Error message to display
+
+== Testing
+
+=== Test Architecture
+
+[plantuml, test-architecture, svg]
+....
+@startuml
+!define TESTFILE #FFCDD2
+!define SRCFILE #C8E6C9
+!define COVERAGE #FFF9C4
+
+package "Source Code" {
+  class "cli.py" SRCFILE
+  class "reader.py" SRCFILE
+  class "formatter.py" SRCFILE
+}
+
+package "Test Suite" {
+  class "test_cli.py" TESTFILE {
+    +test_main_help()
+    +test_main_version()
+    +test_invalid_url_scheme()
+    +test_successful_feed_read()
+    +test_connection_error()
+    +test_limit_option()
+    +test_titles_only_option()
+  }
+
+  class "test_reader.py" TESTFILE {
+    +test_read_feed_success()
+    +test_read_feed_connection_error()
+    +test_read_feed_parse_error()
+    +test_get_feed_info()
+    +test_get_entries()
+    +test_clean_html()
+  }
+
+  class "test_formatter.py" TESTFILE {
+    +test_display_feed_info()
+    +test_display_entries()
+    +test_display_error()
+    +test_display_success()
+  }
+}
+
+package "Coverage Report" COVERAGE {
+  file "htmlcov/index.html"
+  note bottom : "Interactive HTML\ncoverage report"
+}
+
+"test_cli.py" .down.> "cli.py" : tests
+"test_reader.py" .down.> "reader.py" : tests
+"test_formatter.py" .down.> "formatter.py" : tests
+
+"test_cli.py" --> "Coverage Report" : generates
+"test_reader.py" --> "Coverage Report" : generates
+"test_formatter.py" --> "Coverage Report" : generates
+@enduml
+....
+
+=== Running Tests
+
+[source,bash]
+----
+# Run all tests
+pdm run test
+
+# Run tests with coverage
+pdm run test-cov
+
+# Run specific test file
+pdm run pytest tests/test_reader.py
+
+# Run with verbose output
+pdm run pytest -v
+----
+
+=== Test Coverage
+
+Current test coverage status:
+
+[plantuml, coverage-status, svg]
+....
+@startuml
+!define HIGH #4CAF50
+!define MEDIUM #FF9800
+!define LOW #F44336
+
+rectangle "__init__.py" HIGH {
+  note bottom : 100% coverage
+}
+
+rectangle "formatter.py" HIGH {
+  note bottom : 99% coverage
+}
+
+rectangle "reader.py" MEDIUM {
+  note bottom : 74% coverage
+}
+
+rectangle "cli.py" MEDIUM {
+  note bottom : 63% coverage
+}
+
+note right of "__init__.py" : "Fully tested modules"
+note right of "reader.py" : "Needs more test coverage"
+@enduml
+....
+
+Test coverage breakdown:
+
+* `test_reader.py`: Tests for RSS feed parsing functionality
+* `test_formatter.py`: Tests for output formatting
+* `test_cli.py`: Tests for command-line interface
+
+== Configuration Management
+
+The feed reader supports comprehensive configuration management for handling multiple RSS feeds:
+
+[source,bash]
+----
+# Create sample configuration
+pdm run feed-reader create-sample-config
+
+# Add a new feed
+pdm run feed-reader add-feed "Tech News" "https://example.com/tech.xml" --category Technology
+
+# List configured feeds
+pdm run feed-reader list-feeds
+
+# Read from all configured feeds
+pdm run feed-reader read --use-config
+----
+
+For detailed configuration documentation, see link:CONFIGURATION.md[Configuration Guide].
+
+== Database Features
+
+The application includes a SQLite database for tracking read/unread articles:
+
+[source,bash]
+----
+# Show database statistics
+pdm run feed-reader read --show-stats
+
+# Clean up old articles (older than 30 days)
+pdm run feed-reader read --cleanup 30
+
+# Show only unread articles
+pdm run feed-reader read --use-config --unread-only
+----
+
+For complete database feature documentation, see link:DATABASE_FEATURES.md[Database Features Guide].
+
+== Contributing
+
+=== Development Workflow
+
+[plantuml, dev-workflow, svg]
+....
+@startuml
+start
+
+:Fork Repository;
+:Create Feature Branch;
+:Make Changes;
+
+partition "Quality Checks" {
+  :Run Tests;
+  if (Tests Pass?) then (yes)
+    :Format Code (Black);
+    :Sort Imports (isort);
+    :Check Linting (flake8);
+    :Type Check (mypy);
+    if (All Checks Pass?) then (yes)
+      :Commit Changes;
+    else (no)
+      :Fix Issues;
+      stop
+    endif
+  else (no)
+    :Fix Tests;
+    stop
+  endif
+}
+
+:Push to Fork;
+:Create Pull Request;
+:Code Review;
+
+if (Review Approved?) then (yes)
+  :Merge to Main;
+  stop
+else (no)
+  :Address Feedback;
+  stop
+endif
+@enduml
+....
+
+=== Code Style
+
+This project uses several tools to maintain code quality:
+
+* **Black**: Code formatting
+* **isort**: Import sorting
+* **flake8**: Linting
+* **mypy**: Type checking
+
+Run all quality checks:
+
+[source,bash]
+----
+pdm run format  # Format code
+pdm run lint    # Check linting
+pdm run type-check  # Type checking
+----
+
+=== Pull Request Process
+
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Add tests for new functionality
+5. Ensure all tests pass
+6. Submit a pull request
+
+== License
+
+This project is licensed under the MIT License. See the `LICENSE` file for details.

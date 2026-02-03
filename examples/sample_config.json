@@ -1,0 +1,102 @@
+{
+  "version": "1.0",
+  "database_path": null,
+  "default_limit": null,
+  "default_update_interval": 3600,
+  "auto_cleanup_days": 30,
+  "auto_mark_read_days": null,
+  "show_feed_info": true,
+  "quiet_mode": false,
+  "feeds": [
+    {
+      "name": "BBC News",
+      "url": "http://feeds.bbci.co.uk/news/rss.xml",
+      "enabled": true,
+      "category": "News",
+      "update_interval": 3600,
+      "max_items": null,
+      "auto_mark_read": false,
+      "notes": "International news from BBC",
+      "added_date": "2024-01-01T00:00:00"
+    },
+    {
+      "name": "TechCrunch",
+      "url": "https://techcrunch.com/feed/",
+      "enabled": true,
+      "category": "Technology",
+      "update_interval": 1800,
+      "max_items": 20,
+      "auto_mark_read": false,
+      "notes": "Technology news and startup coverage",
+      "added_date": "2024-01-01T00:00:00"
+    },
+    {
+      "name": "Hacker News",
+      "url": "https://hnrss.org/frontpage",
+      "enabled": true,
+      "category": "Technology",
+      "update_interval": 3600,
+      "max_items": 15,
+      "auto_mark_read": false,
+      "notes": "Tech community discussions and news",
+      "added_date": "2024-01-01T00:00:00"
+    },
+    {
+      "name": "NASA News",
+      "url": "https://www.nasa.gov/rss/dyn/breaking_news.rss",
+      "enabled": true,
+      "category": "Science",
+      "update_interval": 7200,
+      "max_items": null,
+      "auto_mark_read": false,
+      "notes": "Space and science news from NASA",
+      "added_date": "2024-01-01T00:00:00"
+    },
+    {
+      "name": "ArsTechnica",
+      "url": "https://feeds.arstechnica.com/arstechnica/index",
+      "enabled": true,
+      "category": "Technology",
+      "update_interval": 3600,
+      "max_items": 10,
+      "auto_mark_read": false,
+      "notes": "In-depth technology coverage",
+      "added_date": "2024-01-01T00:00:00"
+    },
+    {
+      "name": "The Verge",
+      "url": "https://www.theverge.com/rss/index.xml",
+      "enabled": false,
+      "category": "Technology",
+      "update_interval": 3600,
+      "max_items": null,
+      "auto_mark_read": false,
+      "notes": "Technology, science, art, and culture",
+      "added_date": "2024-01-01T00:00:00"
+    }
+  ],
+  "starred": {
+    "enabled": true,
+    "base_path": null,
+    "year_folder_format": "YYYY",
+    "month_folder_format": "MM_MMM",
+    "file_name_format": "YYYY-MM-DD_DDD",
+    "auto_mark_read": true,
+    "auto_advance": true
+  },
+  "nextcloud": {
+    "enabled": false,
+    "url": "https://cloud.example.com",
+    "username": "your_username",
+    "password": "your_app_password_or_token",
+    "remote_path": "starred",
+    "sync_on_exit": true,
+    "create_remote_folder": true
+  },
+  "logging": {
+    "enabled": true,
+    "log_path": null,
+    "log_level": "INFO",
+    "console_output": false
+  }
+}
